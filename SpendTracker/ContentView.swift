@@ -2,79 +2,35 @@
 //  ContentView.swift
 //  SpendTracker
 //
-//  Created by Riley Keane on 7/5/26.
+//  Root tab bar. Budget is the screen built from the design; Balance and
+//  Bills are placeholders for now. SF Symbols are used for the tab icons,
+//  echoing the design's ring / bars / document glyphs.
 //
 
 import SwiftUI
-import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    private enum AppTab: Hashable { case balance, budget, bills }
+
+    @State private var selection: AppTab = .budget
 
     var body: some View {
-        NavigationViewWrapper {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
-                }
-                .onDelete(perform: deleteItems)
+        TabView(selection: $selection) {
+            Tab("Balance", systemImage: "dollarsign.circle", value: AppTab.balance) {
+                BalanceView()
             }
-#if os(macOS)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
-#endif
-            .toolbar {
-#if os(iOS)
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-#endif
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
-                    }
-                }
+            Tab("Budget", systemImage: "chart.bar.fill", value: AppTab.budget) {
+                BudgetView()
+            }
+            Tab("Bills", systemImage: "doc.text", value: AppTab.bills) {
+                BillsView()
             }
         }
-    }
-
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
-
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
-            }
-        }
-    }
-}
-
-fileprivate struct NavigationViewWrapper<Content: View>: View {
-    let content: () -> Content
-
-    var body: some View {
-#if os(macOS)
-        NavigationSplitView {
-            content()
-        } detail: {
-            Text("Select an item")
-        }
-#else
-        content()
-#endif
+        .tint(AppTheme.green)
+        .preferredColorScheme(.light)
     }
 }
 
 #Preview {
     ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
 }
